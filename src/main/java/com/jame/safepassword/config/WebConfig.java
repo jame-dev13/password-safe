@@ -1,43 +1,34 @@
 package com.jame.safepassword.config;
 
-import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.security.config.annotation.web.builders.HttpSecurity;
-import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
-import org.springframework.security.web.SecurityFilterChain;
-import org.springframework.web.cors.CorsConfiguration;
-import org.springframework.web.cors.CorsConfigurationSource;
-import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
-
-import java.util.List;
+import org.springframework.web.servlet.config.annotation.CorsRegistry;
+import org.springframework.web.servlet.config.annotation.ResourceHandlerRegistry;
+import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 
 @Configuration
-public class WebConfig {
+public class WebConfig implements WebMvcConfigurer {
 
-    @Bean
-    public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
-        http.csrf(AbstractHttpConfigurer::disable)
-                .cors(cors -> corsConfigurationSource())
-                .authorizeHttpRequests(request ->
-                        request.requestMatchers("/api/v1/**").permitAll()
-                                .requestMatchers("/", "/tests", "/css/**", "/js/**", "/img/**").permitAll()
-                );
-        return http.build();
-    }
+   @Override
+   public void addCorsMappings(CorsRegistry registry) {
+      registry.addMapping("/api/**")
+         .allowedOrigins("*")
+         .allowedHeaders(
+            "Origin", "Content-Type", "Accept", "Authorization",
+            "Access-Control-Request-Method", "Access-Control-Request-Headers")
+         .allowedMethods("GET", "OPTIONS");
+   }
 
-    @Bean
-    public CorsConfigurationSource corsConfigurationSource() {
-        CorsConfiguration corsConfiguration = new CorsConfiguration();
-        corsConfiguration.setAllowedOrigins(List.of("*"));
-        corsConfiguration.setAllowedMethods(List.of("GET", "OPTIONS"));
-        corsConfiguration.setAllowedHeaders(List.of(
-                "Origin", "Content-Type", "Accept", "Authorization",
-                "Access-Control-Request-Method", "Access-Control-Request-Headers"
-        ));
-        corsConfiguration.setAllowCredentials(false);
-
-        UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
-        source.registerCorsConfiguration("/**", corsConfiguration);
-        return source;
-    }
+   @Override
+   public void addResourceHandlers(ResourceHandlerRegistry registry) {
+      registry.addResourceHandler(
+            "/tests/**",
+            "/css/**",
+            "/js/**",
+            "/img/**")
+         .addResourceLocations(
+            "classpath:/static/tests/",
+            "classpath:/static/css/",
+            "classpath:/static/js/",
+            "classpath:/static/img/");
+   }
 }
